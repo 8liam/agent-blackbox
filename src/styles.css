@@ -68,11 +68,11 @@ svg { width: 100%; height: auto; display: block; }
 pre { background: #0b0c0f; border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow: auto; max-height: 320px; white-space: pre-wrap; word-break: break-word; font-size: 12px; margin: 0; }
 .tag.err { background: var(--err); color: #000; border-radius: 4px; padding: 0 6px; font-size: 11px; }
 .link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 6px 0; font: inherit; }
-.cmp-pick { display: flex; gap: 10px; align-items: center; margin: 10px 0; color: var(--muted); }
-.cmp-pick select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; max-width: 100%; }
+.cmp-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; color: var(--muted); }
+.cmp-pick select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; max-width: 100%; min-width: 0; }
 .cmp-metrics { display: flex; flex-direction: column; }
 .diffgrid { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-.diffrow { display: grid; grid-template-columns: 28px 1fr 22px 1fr; gap: 6px; align-items: stretch; }
+.diffrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 22px minmax(0, 1fr); gap: 6px; align-items: stretch; }
 .diffrow .idx { color: var(--muted); font-size: 11px; padding-top: 8px; text-align: right; }
 .diffrow .mark { background: none; width: auto; height: auto; text-align: center; color: var(--muted); padding-top: 6px; display: block; }
 .diffrow .mark::after { display: none; }
