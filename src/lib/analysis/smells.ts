@@ -42,30 +42,40 @@ export function detectSmells(run: Run): Smell[] {
     });
   }
 
-  for (let i = 0; i < tools.length; i++) {
-    if (!tools[i].isError) continue;
-    const name = tools[i].name;
-    const chain = [tools[i]];
-    for (let j = i + 1; j < tools.length && j <= i + THRESHOLDS.retryWindow + chain.length; j++) {
-      if (tools[j].name === name) chain.push(tools[j]);
-      if (chain.length >= THRESHOLDS.retryChain && chain.filter((c) => c.isError).length >= THRESHOLDS.retryChain - 1) break;
+  const byName = new Map<string, ToolStep[]>();
+  for (const t of tools) byName.set(t.name, [...(byName.get(t.name) ?? []), t]);
+  for (const [name, calls] of byName) {
+    let streak: ToolStep[] = [];
+    const flush = (): void => {
+      if (streak.length >= THRESHOLDS.retryChain)
+        out.push({
+          kind: "retry",
+          severity: "high",
+          title: `${SMELL_TEXT.retry}: ${name}`,
+          detail: `${streak.length} failures in a row without a success in between. The agent kept going without changing approach.`,
+          stepIds: streak.map((c) => c.id),
+        });
+      streak = [];
+    };
+    for (const c of calls) {
+      if (c.isError) streak.push(c);
+      else flush();
     }
-    if (chain.length >= THRESHOLDS.retryChain && chain.filter((c) => c.isError).length >= THRESHOLDS.retryChain - 1) {
-      out.push({
-        kind: "retry",
-        severity: "high",
-        title: `${SMELL_TEXT.retry}: ${name}`,
-        detail: `${chain.filter((c) => c.isError).length} failures in ${chain.length} attempts. The agent kept retrying without changing approach.`,
-        stepIds: chain.map((c) => c.id),
-      });
-      i += chain.length - 1;
-    }
+    flush();
   }
 
   const med = median(tools.map((t) => t.dur));
-  for (const t of tools)
-    if (t.dur >= THRESHOLDS.slowMinMs && t.dur > med * THRESHOLDS.slowFactor)
-      out.push({ kind: "slow", severity: "low", title: `${SMELL_TEXT.slow}: ${t.name}`, detail: `${fmtMs(t.dur)}, ${(t.dur / Math.max(med, 1)).toFixed(0)}x the median tool call.`, stepIds: [t.id] });
+  const slow = tools.filter((t) => t.dur >= THRESHOLDS.slowMinMs && t.dur > med * THRESHOLDS.slowFactor);
+  if (slow.length > 0) {
+    const total = slow.reduce((acc, t) => acc + t.dur, 0);
+    out.push({
+      kind: "slow",
+      severity: "low",
+      title: `${SMELL_TEXT.slow}s: ${slow.length}`,
+      detail: `${fmtMs(total)} total, each over ${THRESHOLDS.slowFactor}x the median tool call (${fmtMs(med)}).`,
+      stepIds: slow.map((t) => t.id),
+    });
+  }
 
   for (const t of tools)
     if (t.result.length >= THRESHOLDS.bigResultChars)

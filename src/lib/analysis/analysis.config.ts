@@ -1,7 +1,6 @@
 export const THRESHOLDS = {
   repeatMin: 2,
   retryChain: 3,
-  retryWindow: 4,
   slowFactor: 3,
   slowMinMs: 5000,
   bigResultChars: 20_000,
